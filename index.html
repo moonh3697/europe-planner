@@ -54,9 +54,9 @@ input[type=text],input[type=password],input[type=number],input[type=time],textar
 @media(max-width:960px){.app{grid-template-columns:1fr;padding:10px}.rail{display:flex;max-height:none;position:static;overflow-x:auto}.rail button{width:auto;white-space:nowrap;gap:6px}.aip{position:static}#lmap{height:380px}}
 </style></head><body>
 <header><h1>2026-2027 유럽 27일 플래너</h1><p>12/12 출발 · 1/7 귀국 · 클로드 아티팩트의 일정을 그대로 보여줘요.</p>
-<div class="toolbar" id="toolbar" hidden><span id="synced">불러오는 중…</span><button class="lb" id="refresh" type="button">새로고침</button><button class="lb" id="forget" type="button">비밀번호 지우기</button></div></header>
+<div class="toolbar" id="toolbar" hidden><span id="synced">불러오는 중…</span><button class="lb" id="refresh" type="button">새로고침</button></div></header>
 
-<section class="card lock" id="lock"><h2>비밀번호를 넣어 주세요</h2><p>일행끼리 정한 비밀번호를 넣으면 일정이 보여요. 한 번 넣으면 이 기기에서는 다시 묻지 않아요.</p>
+<section class="card lock" id="lock" hidden><h2>비밀번호를 넣어 주세요</h2><p>일행끼리 정한 비밀번호를 넣으면 일정이 보여요. 한 번 넣으면 이 기기에서는 다시 묻지 않아요.</p>
 <form id="lock-form" autocomplete="off"><input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autocapitalize="none" autocorrect="off" spellcheck="false" required><button class="btn" id="pw-btn" type="submit">열기</button></form>
 <p class="hint">힌트: 첫번째로 가는 도시의 이름을 영문 소문자로!</p><p class="msg" id="lock-msg" aria-live="polite"></p></section>
 
@@ -213,7 +213,7 @@ async function loadAll(){
 function showApp(){$("lock").hidden=true;$("toolbar").hidden=false;$("app").hidden=false;setTimeout(()=>{if(LM)LM.invalidateSize();drawMap()},50)}
 function lockAgain(reason){
   const wasIn=password!==null||storeGet()!==null;password=null;storeDel();
-  $("app").hidden=true;$("toolbar").hidden=true;$("lock").hidden=false;
+  setSync("최신 내용을 불러오지 못해 기본 일정을 보여줘요",true);return;
   const m=$("lock-msg");m.className="msg err";
   m.textContent=reason==="setup"?"저장소에 아직 비밀번호가 정해지지 않았어요. 만든 사람에게 알려 주세요.":wasIn?"비밀번호가 바뀌었을 수 있어요. 일행에게 새 비밀번호를 물어보고 넣어 주세요.":"비밀번호가 맞지 않아요. 다시 넣어 주세요."}
 async function unlock(pw){
@@ -223,10 +223,10 @@ async function unlock(pw){
     if(!r.ok&&r.reason!=="setup"&&pw!==pw.toLowerCase()){const r2=await api({action:"get",pw:pw.toLowerCase()});if(r2.ok){r=r2;pw=pw.toLowerCase()}}
     if(!r.ok){lockAgain(r.reason);return}
     password=pw;storeSet(pw);m.textContent="";applyRemote(r.bookings);showApp();render();setSync("마지막으로 불러온 시각 "+stamp());
-  }catch(e){m.className="msg err";m.textContent=errText(e)}finally{b.disabled=false}
+  }catch(e){setSync(errText(e),true)}finally{b.disabled=false}
 }
 $("lock-form").onsubmit=e=>{e.preventDefault();unlock($("pw").value)};
-$("refresh").onclick=loadAll;$("forget").onclick=()=>{storeDel();location.reload()};
+$("refresh").onclick=()=>{password?loadAll():unlock(storeGet()||DEFAULT_PW)};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&password&&!dirty.size)loadAll()});
 setInterval(()=>{if(document.visibilityState==="visible"&&password&&!dirty.size&&!flushing)loadAll()},60000);
 
@@ -449,5 +449,6 @@ function renderSights(){
 render();
 document.body.classList.add("ro");
 const DEFAULT_PW="rome";   /* 비밀번호 입력 없이 자동 입장 (서버 비밀번호가 바뀌면 입력 화면이 다시 나와요) */
+showApp();
 unlock(storeGet()||DEFAULT_PW);
 </script></body></html>
