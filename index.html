@@ -330,6 +330,10 @@ function drawMap(){
   let fit=ls;   // 도시 간 이동일: 점이 가장 많이 모인 도시 쪽을 기본 화면으로 (축소하면 전체 선이 보임)
   if(ls.length>2){let best=[];ls.forEach(a=>{const g=ls.filter(b=>hav(a,b)<60);if(g.length>best.length)best=g});
     if(best.length<ls.length&&best.length>=2)fit=best}
+  if(fit.length>=4){   // 한두 곳만 멀리 튀어나온 경우(숙소 등): 대부분이 모인 곳을 기본 화면으로, 튀어나온 곳은 축소하면 보임
+    const md=a=>{const v=a.slice().sort((x,y)=>x-y);return v[Math.floor(v.length/2)]},mc=[md(fit.map(c=>c[0])),md(fit.map(c=>c[1]))];
+    const dd=fit.map(c=>hav(c,mc)),lim=Math.max(2,md(dd)*3),core=fit.filter((c,k)=>dd[k]<=lim);
+    if(core.length>=3&&core.length<fit.length&&fit.length-core.length<=2)fit=core}
   if(fit.length===1)LM.setView(fit[0],15);else LM.fitBounds(L.latLngBounds(fit),{padding:[40,40],maxZoom:16});
   drawPins();
 }
